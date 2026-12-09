@@ -3,3 +3,7 @@ aksjerFil.json
 .env
 aksjerapport.pdf
 .venv
+*.db
+*.sqlite
+*.sqlite3
+*.py[cod]

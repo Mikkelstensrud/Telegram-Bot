@@ -5,6 +5,7 @@ import requests
 from dotenv import load_dotenv
 import aksjer
 import weather
+import database
 
 load_dotenv()
 
@@ -14,6 +15,8 @@ CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
 url_message = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
 url_fil = f"https://api.telegram.org/bot{TOKEN}/sendDocument"
 API = f"https://api.telegram.org/bot{TOKEN}"
+
+database.create_database()
 
 offset = None
 
@@ -34,10 +37,10 @@ def hent_melding():
             if melding and str(melding["chat"]["id"]) == str(CHAT_ID):
                 return melding.get("text", "")
 
-#Aksjer
-def stockrapport():
+#Stocks
+def stockreport():
     nåtid = datetime.now().strftime("%H:%M:%S")
-    pdf = aksjer.kjor_aksjerscan()
+    pdf = aksjer.kjor_aksjerscan(None, None)
     if pdf is None:
         requests.post(url_message, data={"chat_id": CHAT_ID, "text": "Fikk ingen kurser fra Yahoo Finance."})
     else:
@@ -49,14 +52,37 @@ def stockrapport():
                 timeout=30,
             )
 
-# Vær for imorgen
-def weatherrapport():
+# Weather for the next day
+def weatherreport():
     data = {
         "chat_id": CHAT_ID,
         "text": weather.main()
     }
     requests.post(url_message, data=data)
 
+# Weekly stock report
+def weekly_report():
+    kurser = aksjer.hent_kurser() #get current values
+    siste_ukers_kurs = {}
+    for stock in kurser:
+        sist_uke = database.get_stocks(stock)
+        siste_ukers_kurs[stock] = sist_uke
+        
+    pdf = aksjer.kjor_aksjerscan(siste_ukers_kurs,kurser)
+    if pdf is None:
+        requests.post(url_message, data={"chat_id": CHAT_ID, "text": "Fikk ingen kurser fra Yahoo Finance."})
+    else:
+        with open(pdf, "rb") as fil:
+            requests.post(
+                url_fil,
+                data={"chat_id": CHAT_ID, "caption": f"📈 Aksjerapport siste uken"},
+                files={"document": fil},
+                timeout=30,
+            )
+
+    for stock, price in kurser.items(): #saves new values
+        database.save_values(stock, price)
+    
 
 # Hopp over gamle meldinger én gang ved oppstart
 try:
@@ -68,15 +94,25 @@ except requests.RequestException:
 
 print("Boten kjører... (Ctrl+C for å avslutte)")
 
+flag = True #makes sure that the report only get sent once
+
 while True:
     try:
+        day = datetime.now().weekday()
+        if day == 0 and flag: #if monday, send weekly report
+            weekly_report()
+            flag = False
+        elif day != 0:
+            flag = True
+        
+
         tekst = hent_melding().lower()
         print("Fikk:", tekst)
 
         if tekst == "/aksjer" or tekst == "/stocks":
-            stockrapport()
+            stockreport()
         elif tekst == "/vaer":
-            weatherrapport()
+            weatherreport()
         else:
             requests.post(url_message, data={"chat_id": CHAT_ID, "text": "Ukjent kommando"})
 

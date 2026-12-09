@@ -123,18 +123,22 @@ def lag_pdf(nye, gamle, filnavn="aksjerapport.pdf"):
 
     doc.build([
         Paragraph("Aksjerapport", tittel),
-        Paragraph(f"Sluttkurser · {tid}", under),
-        tabell,
         Spacer(1, 16),
-        Paragraph("Endring er mot forrige kjøring. Data fra Yahoo Finance.", bunn),
+        Paragraph("Data fra Yahoo Finance.", bunn),
+        Spacer(1, 16),
+        tabell
     ])
     return filnavn
 
 
-def kjor_aksjerscan():
+def kjor_aksjerscan(gamle_verdier, nye_verdier):
     """Henter kurser, lager PDF og returnerer filnavnet (eller None ved feil)."""
-    gamle = les_forrige()
-    nye = hent_kurser()
+    if gamle_verdier == None and nye_verdier == None:
+        gamle = les_forrige()
+        nye = hent_kurser()
+    else:
+        gamle = gamle_verdier
+        nye = nye_verdier
 
     if not nye:
         return None
