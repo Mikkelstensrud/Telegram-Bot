@@ -1,9 +1,9 @@
-__pycache__
-aksjerFil.json
+__pycache__/
 .env
-aksjerapport.pdf
-.venv
+reports/
+.venv/
 *.db
 *.sqlite
 *.sqlite3
 *.py[cod]
+data/aksjerFil.json

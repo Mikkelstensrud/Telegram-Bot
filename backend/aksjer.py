@@ -9,7 +9,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 
-FIL = Path("aksjerFil.json")
+FIL = Path(__file__).resolve().parent.parent / "data" / "aksjerFil.json"
 
 aksjerselskaper = {
     "Apple": "AAPL",
@@ -65,7 +65,11 @@ def kurs_tekst(navn, kurs):
         return f"${norsk_tall(kurs)}"
     return f"{norsk_tall(kurs)} {valuta}"
 
-def lag_pdf(nye, gamle, filnavn="aksjerapport.pdf"):
+def lag_pdf(nye, gamle, filnavn=None):
+    if filnavn is None:
+        rapport_mappe = Path(__file__).resolve().parent.parent / "reports"
+        rapport_mappe.mkdir(parents=True, exist_ok=True)
+        filnavn = str(rapport_mappe / "aksjerapport.pdf")
     tid = datetime.now().strftime("%d.%m.%Y kl. %H:%M")
 
     moerk = colors.HexColor("#0f172a")

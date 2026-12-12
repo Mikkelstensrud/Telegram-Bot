@@ -1,7 +1,10 @@
 import sqlite3
 from datetime import datetime
+from pathlib import Path
 
 def create_database():
+    DB_PATH = Path(__file__).resolve().parent.parent / "data" / "aksjer.db"
+
     dbConnect = sqlite3.connect("aksjer.db")
     cursor = dbConnect.cursor()
     cursor.execute("""

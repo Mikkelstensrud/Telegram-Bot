@@ -3,10 +3,7 @@ import os
 import time
 import requests
 from dotenv import load_dotenv
-import aksjer
-import weather
-import database
-import reminders
+from backend import aksjer, weather, database, reminders
 
 load_dotenv()
 
