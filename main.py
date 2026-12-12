@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 import aksjer
 import weather
 import database
+import reminders
 
 load_dotenv()
 
@@ -24,18 +25,18 @@ offset = None
 def hent_melding():
     global offset
 
-    while True:
-        svar = requests.get(
-            f"{API}/getUpdates",
-            params={"offset": offset, "timeout": 30},
-            timeout=40,
-        ).json()
+    svar = requests.get(
+        f"{API}/getUpdates",
+        params={"offset": offset, "timeout": 30},
+        timeout=40,
+    ).json()
 
-        for update in svar["result"]:
-            offset = update["update_id"] + 1
-            melding = update.get("message")
-            if melding and str(melding["chat"]["id"]) == str(CHAT_ID):
-                return melding.get("text", "")
+    for update in svar["result"]:
+        offset = update["update_id"] + 1
+        melding = update.get("message")
+        if melding and str(melding["chat"]["id"]) == str(CHAT_ID):
+            return melding.get("text", "")
+    return None
 
 #Stocks
 def stockreport():
@@ -82,7 +83,11 @@ def weekly_report():
 
     for stock, price in kurser.items(): #saves new values
         database.save_values(stock, price)
-    
+
+def reminder():
+    requests.post(url_message, data={"chat_id": CHAT_ID, "text": "Hva skal jeg minne deg om?"})
+    requests.post(url_message, data={"chat_id": CHAT_ID, "text": "Day/Hour/Minute: Text"})
+    reminders.next_text = True
 
 # Hopp over gamle meldinger én gang ved oppstart
 try:
@@ -104,15 +109,32 @@ while True:
             flag = False
         elif day != 0:
             flag = True
-        
 
-        tekst = hent_melding().lower()
+        if reminders.reminder_active:
+            if datetime.now() >= reminders.time_reminder:
+                requests.post(url_message, data={"chat_id": CHAT_ID, "text": f"REMINDER: {reminders.current_reminder_text}"})
+                reminders.after_reminder()
+
+        tekst = hent_melding()
+        if tekst is None:
+            continue
         print("Fikk:", tekst)
 
+        if reminders.next_text:
+            if reminders.reminder_create(tekst):
+                requests.post(url_message, data={"chat_id": CHAT_ID, "text": "\U0001F44D"}) #Tommel opp
+            else:
+                requests.post(url_message, data={"chat_id": CHAT_ID, "text": "Ugyldig dato"})
+            continue
+
+
+        tekst = tekst.lower()
         if tekst == "/aksjer" or tekst == "/stocks":
             stockreport()
         elif tekst == "/vaer":
             weatherreport()
+        elif tekst == "/påminnelse" or tekst == "/reminder":
+            reminder()
         else:
             requests.post(url_message, data={"chat_id": CHAT_ID, "text": "Ukjent kommando"})
 
